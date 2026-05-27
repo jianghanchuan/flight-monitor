@@ -1,0 +1,20 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Local data — 不上传(每次抓取产生)
+data/*.json
+data/*.jsonl
+data/*.log
+data/*.png
+
+# 部署中转目录
+_deploy/
+.gh-pages-worktree/
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/

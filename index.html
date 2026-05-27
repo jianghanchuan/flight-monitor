@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2027 春节日本滑雪行程 - 机票价格监控</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-card: #161b22;
+    --bg-card-2: #1c232c;
+    --bg-table: #0d1117;
+    --bg-hover: #21262d;
+    --border: #30363d;
+    --border-strong: #444c56;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --text-dim: #6e7681;
+    --accent: #58a6ff;
+    --accent-warm: #f0883e;
+    --price-best: #ffd43b;
+    --green: #3fb950;
+    --red: #f85149;
+    --red-soft: #ff7b72;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--text); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI",
+                 "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.55;
+    padding: 32px 24px 80px;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* ---- Header ---- */
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  header h1 {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    margin-bottom: 14px;
+  }
+  header h1 .ico { margin-right: 12px; }
+  header .meta {
+    display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .chip {
+    background: var(--bg-card-2);
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .chip strong { color: var(--text); margin-left: 4px; }
+  .gen-note { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+
+  /* ---- Section card shell ---- */
+  .section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+  .section h2 {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 600;
+  }
+  .section h2 .step {
+    color: var(--accent);
+    margin-right: 6px;
+    font-weight: 700;
+  }
+
+  /* ---- Resort table ---- */
+  .resort-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .resort-table th, .resort-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #21262d;
+    text-align: left;
+  }
+  .resort-table thead { background: var(--bg-table); }
+  .resort-table thead th {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .resort-table tr:last-child td { border-bottom: none; }
+  .resort-table .region-cell {
+    color: var(--text-muted);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .resort-table .airport-cell {
+    color: var(--accent);
+    font-weight: 500;
+  }
+  .resort-table .airport-cell .ap-code.selected {
+    background: rgba(88, 166, 255, 0.18);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-weight: 700;
+  }
+
+  /* ---- Hub selector ---- */
+  .hub-selector {
+    display: flex; gap: 10px; flex-wrap: wrap;
+  }
+  .hub-btn {
+    background: var(--bg-card-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 18px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+    min-width: 180px;
+    color: var(--text);
+  }
+  .hub-btn:hover { border-color: var(--border-strong); }
+  .hub-btn.active {
+    background: linear-gradient(135deg, rgba(88, 166, 255, 0.15), rgba(88, 166, 255, 0.05));
+    border-color: var(--accent);
+  }
+  .hub-btn .ap-code {
+    font-size: 11px; color: var(--text-muted); letter-spacing: 1px; margin-bottom: 2px;
+  }
+  .hub-btn .ap-name {
+    font-size: 16px; font-weight: 600;
+  }
+  .hub-btn .ap-region {
+    font-size: 12px; color: var(--text-muted); margin-top: 2px;
+  }
+  .hub-btn.active .ap-name { color: var(--accent); }
+
+  /* ---- Trip tabs ---- */
+  .tabs {
+    display: flex; gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 18px;
+  }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 12px 24px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 500;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* ---- Date pickers ---- */
+  .date-bar {
+    display: flex; gap: 16px; flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    background: var(--bg-card-2);
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .date-bar .route-label {
+    font-weight: 600;
+    color: var(--text);
+    margin-right: 4px;
+  }
+  .date-bar .date-group {
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .date-bar label { color: var(--text-muted); font-size: 12px; }
+  .date-bar select {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .date-bar select:hover { border-color: var(--accent); }
+  .arrow { color: var(--text-dim); }
+
+  /* ---- Flight table ---- */
+  .flight-wrap {
+    overflow-x: auto;
+  }
+  .flight-table {
+    width: 100%; border-collapse: collapse; font-size: 13px;
+  }
+  .flight-table thead { background: var(--bg-table); }
+  .flight-table th {
+    padding: 10px 12px;
+    color: var(--text-muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+  }
+  .flight-table td {
+    padding: 12px;
+    border-bottom: 1px solid #21262d;
+    vertical-align: middle;
+  }
+  .flight-table tbody tr:hover { background: rgba(88, 166, 255, 0.04); }
+  .flight-table tbody tr.warn-row { opacity: 0.7; }
+
+  .airline-cell .name { font-weight: 600; color: var(--text); }
+  .airline-cell .stops { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .airline-cell .stops .nonstop-tag {
+    color: var(--green); background: rgba(63, 185, 80, 0.12);
+    padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700;
+    margin-right: 4px;
+  }
+  .airline-cell .stops .stop-tag {
+    color: var(--accent-warm); background: rgba(240, 136, 62, 0.12);
+    padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700;
+    margin-right: 4px;
+  }
+
+  .times-cell { font-family: ui-monospace, "SF Mono", Menlo, monospace; color: var(--text); white-space: nowrap; }
+  .duration-cell { color: var(--text-muted); white-space: nowrap; font-size: 12px; }
+  .layover-cell { color: var(--text-muted); font-size: 11px; font-style: italic; max-width: 200px; }
+
+  .price-cell {
+    font-weight: 700; white-space: nowrap; font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 14px;
+  }
+  .price-cell.best-source { color: var(--price-best); }
+  .price-cell.empty { color: var(--text-dim); font-weight: 400; font-style: italic; }
+  .price-cell .native { font-size: 10px; color: var(--text-muted); font-weight: 400; display: block; margin-top: 2px; }
+  .price-cell a.book {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 6px;
+    background: var(--bg-card-2);
+    color: var(--accent);
+    border-radius: 3px;
+    margin-left: 6px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .price-cell a.book:hover { background: var(--accent); color: var(--bg); }
+  .warn-tag {
+    display: inline-block; background: rgba(248, 81, 73, 0.15); color: var(--red-soft);
+    font-size: 10px; padding: 1px 6px; border-radius: 3px;
+    margin-left: 6px; font-weight: 600;
+  }
+  .low-tag {
+    display: inline-block; background: var(--price-best); color: #1a1a1a;
+    font-size: 10px; padding: 1px 6px; border-radius: 3px;
+    margin-left: 6px; font-weight: 700;
+  }
+
+  /* ---- Summary banner ---- */
+  .summary-banner {
+    display: flex; gap: 20px; flex-wrap: wrap; align-items: center;
+    padding: 14px 18px;
+    background: var(--bg-card-2);
+    border-radius: 8px;
+    margin-bottom: 14px;
+    font-size: 13px;
+  }
+  .summary-banner .big-price {
+    font-size: 22px; font-weight: 700;
+  }
+  .summary-banner .big-price.warn { color: var(--red-soft); }
+  .summary-banner .label-pill {
+    background: var(--price-best); color: #1a1a1a;
+    font-size: 11px; padding: 2px 8px; border-radius: 4px;
+    margin-left: 8px; font-weight: 700; vertical-align: middle;
+  }
+  .summary-banner .label-pill.warn {
+    background: rgba(248, 81, 73, 0.2); color: var(--red-soft);
+    border: 1px solid rgba(248, 81, 73, 0.4);
+  }
+  .summary-banner .info { color: var(--text-muted); }
+  .summary-banner .info strong { color: var(--text); }
+
+  .empty-state {
+    padding: 32px 20px; text-align: center; color: var(--text-muted);
+    font-size: 13px;
+  }
+  .empty-state .hint { font-size: 11px; color: var(--text-dim); margin-top: 6px; }
+
+  .twin-section { margin-bottom: 24px; }
+  .twin-section h3 {
+    font-size: 14px; color: var(--text-muted);
+    margin-bottom: 8px; font-weight: 600;
+  }
+  .twin-section h3 .leg-arrow { color: var(--accent); margin: 0 6px; }
+
+  footer {
+    text-align: center; font-size: 11px; color: var(--text-muted);
+    padding: 24px 0 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span class="ico">🎿</span>2027 春节日本滑雪行程 — 机票价格监控</h1>
+  <div class="meta">
+    <span class="chip">数据源<strong>Google Flights · Trip.com</strong></span>
+    <span class="chip">币种<strong>CNY</strong></span>
+    <span class="chip">行程<strong>2027/02</strong></span>
+  </div>
+  <div class="gen-note">报告生成时间: 2026-05-27 17:25:02 · 价格为该路线当前查询时点的参考价</div>
+</header>
+
+<!-- ===== Step 1: 雪场对照表 ===== -->
+<section class="section">
+  <h2><span class="step">1.</span>选目的地雪场 → 对应机场</h2>
+  <table class="resort-table">
+    <thead>
+      <tr><th>区域</th><th>雪场</th><th>机场</th></tr>
+    </thead>
+    <tbody>
+      
+        <tr>
+          <td class="region-cell">北海道</td>
+          <td>二世谷 Niseko</td>
+          <td class="airport-cell" data-airports="CTS">CTS</td>
+        </tr>
+      
+        <tr>
+          <td class="region-cell">北海道</td>
+          <td>留寿都 Rusutsu</td>
+          <td class="airport-cell" data-airports="CTS">CTS</td>
+        </tr>
+      
+        <tr>
+          <td class="region-cell">北海道</td>
+          <td>富良野 Furano</td>
+          <td class="airport-cell" data-airports="AKJ / CTS">AKJ / CTS</td>
+        </tr>
+      
+        <tr>
+          <td class="region-cell">北海道</td>
+          <td>Kiroro</td>
+          <td class="airport-cell" data-airports="CTS">CTS</td>
+        </tr>
+      
+        <tr>
+          <td class="region-cell">长野</td>
+          <td>白马 Hakuba</td>
+          <td class="airport-cell" data-airports="NRT/HND(新干线)/ TOY">NRT/HND(新干线)/ TOY</td>
+        </tr>
+      
+        <tr>
+          <td class="region-cell">长野</td>
+          <td>野泽温泉 Nozawa Onsen</td>
+          <td class="airport-cell" data-airports="NRT/HND">NRT/HND</td>
+        </tr>
+      
+        <tr>
+          <td class="region-cell">长野</td>
+          <td>志贺高原 Shiga Kogen</td>
+          <td class="airport-cell" data-airports="NRT/HND">NRT/HND</td>
+        </tr>
+      
+        <tr>
+          <td class="region-cell">新潟</td>
+          <td>苗场 Naeba / 神乐 Kagura</td>
+          <td class="airport-cell" data-airports="NRT/HND">NRT/HND</td>
+        </tr>
+      
+        <tr>
+          <td class="region-cell">东北</td>
+          <td>安比高原 Appi Kogen</td>
+          <td class="airport-cell" data-airports="HNA / NRT/HND">HNA / NRT/HND</td>
+        </tr>
+      
+        <tr>
+          <td class="region-cell">东北</td>
+          <td>藏王温泉 Zao Onsen</td>
+          <td class="airport-cell" data-airports="SDJ">SDJ</td>
+        </tr>
+      
+    </tbody>
+  </table>
+</section>
+
+<!-- ===== Step 2: 机场选择 ===== -->
+<section class="section">
+  <h2><span class="step">2.</span>选日本端机场</h2>
+  <div class="hub-selector" id="hubSelector">
+    
+      <button class="hub-btn active"
+              data-hub="CTS">
+        <div class="ap-code">CTS</div>
+        <div class="ap-name">札幌新千岁</div>
+        <div class="ap-region">北海道</div>
+      </button>
+    
+      <button class="hub-btn "
+              data-hub="NRT">
+        <div class="ap-code">NRT</div>
+        <div class="ap-name">东京成田</div>
+        <div class="ap-region">本州</div>
+      </button>
+    
+      <button class="hub-btn "
+              data-hub="HND">
+        <div class="ap-code">HND</div>
+        <div class="ap-name">东京羽田</div>
+        <div class="ap-region">本州</div>
+      </button>
+    
+  </div>
+</section>
+
+<!-- ===== Step 3: 选行程 + 看价格 ===== -->
+<section class="section">
+  <h2><span class="step">3.</span>选行程 & 查看比价</h2>
+
+  <div class="tabs" id="tripTabs">
+    <button class="tab-btn active" data-tab="shanghai-rt">上海往返</button>
+    <button class="tab-btn"        data-tab="sanya-pek">三亚去 / 北京回</button>
+  </div>
+
+  <div id="contentArea"></div>
+</section>
+
+<footer>
+  数据每日定时抓取 · 实际购票请点跳转链接到来源平台确认 ·
+  <a href="https://github.com" target="_blank">项目</a>
+</footer>
+
+<script>
+const DATA = {"shanghai-rt": {"label": "上海往返", "trip_type": "round", "out_dates": ["2027-02-03", "2027-02-04", "2027-02-05"], "back_dates": ["2027-02-13", "2027-02-14", "2027-02-15"], "default_out": "2027-02-04", "default_back": "2027-02-14", "origin": "PVG", "hubs": {"CTS": {"date_pairs": {"2027-02-04|2027-02-14": {"query_id": "shanghai-rt|CTS|rt|PVG-CTS|2027-02-04|2027-02-14", "out_date": "2027-02-04", "back_date": "2027-02-14", "flights": [{"airline": "Jetstar", "depart_time": "2:20 AM", "arrive_time": "7:50 PM", "duration": "16 hr 30 min", "stops": 1, "stop_detail": "11 hr 40 min NRT", "long_layover": true, "prices": {"Google Flights": {"cny": 4346, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20CTS%20from%20PVG%20on%202027-02-04%20through%202027-02-14"}}, "max_layover_hr": 11, "lowest_cny": 4346, "lowest_source": "Google Flights"}, {"airline": "Jetstar", "depart_time": "2:20 AM", "arrive_time": "4:25 PM", "duration": "13 hr 5 min", "stops": 1, "stop_detail": "8 hr 15 min NRT", "long_layover": false, "prices": {"Google Flights": {"cny": 4637, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20CTS%20from%20PVG%20on%202027-02-04%20through%202027-02-14"}}, "max_layover_hr": 8, "lowest_cny": 4637, "lowest_source": "Google Flights"}, {"airline": "Korean Air", "depart_time": "08:50", "arrive_time": "15:40", "duration": "5 hr 50 min", "stops": 1, "stop_detail": "55 min in Seoul", "long_layover": false, "prices": {"Trip.com": {"cny": 6843, "native": "US$957", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=cts&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 6843, "lowest_source": "Trip.com"}, {"airline": "All Nippon Airways", "depart_time": "02:35", "arrive_time": "09:30", "duration": "5 hr 55 min", "stops": 1, "stop_detail": "1 hr 45 min in Tokyo", "long_layover": false, "prices": {"Trip.com": {"cny": 7307, "native": "US$1,022", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=cts&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 1, "lowest_cny": 7307, "lowest_source": "Trip.com"}, {"airline": "All Nippon Airways", "depart_time": "13:35", "arrive_time": "22:05", "duration": "7 hr 30 min", "stops": 1, "stop_detail": "3 hr 5 min in Tokyo", "long_layover": false, "prices": {"Trip.com": {"cny": 7307, "native": "US$1,022", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=cts&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 3, "lowest_cny": 7307, "lowest_source": "Trip.com"}, {"airline": "All Nippon Airways", "depart_time": "13:35", "arrive_time": "07:50", "duration": "17 hr 15 min", "stops": 1, "stop_detail": "12 hr 55 min in Tokyo", "long_layover": true, "prices": {"Trip.com": {"cny": 7307, "native": "US$1,022", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=cts&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 12, "lowest_cny": 7307, "lowest_source": "Trip.com"}, {"airline": "All Nippon Airways", "depart_time": "08:30", "arrive_time": "16:30", "duration": "7 hr", "stops": 1, "stop_detail": "2 hr 45 min in Tokyo", "long_layover": false, "prices": {"Trip.com": {"cny": 7472, "native": "US$1,045", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=cts&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 2, "lowest_cny": 7472, "lowest_source": "Trip.com"}, {"airline": "Korean Air", "depart_time": "14:00", "arrive_time": "15:40", "duration": "24 hr 40 min", "stops": 1, "stop_detail": "19 hr 45 min in Seoul", "long_layover": true, "prices": {"Trip.com": {"cny": 7529, "native": "US$1,053", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=cts&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 19, "lowest_cny": 7529, "lowest_source": "Trip.com"}, {"airline": "Korean Air", "depart_time": "11:20", "arrive_time": "15:40", "duration": "27 hr 20 min", "stops": 1, "stop_detail": "22 hr 30 min in Seoul", "long_layover": true, "prices": {"Trip.com": {"cny": 7529, "native": "US$1,053", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=cts&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 22, "lowest_cny": 7529, "lowest_source": "Trip.com"}, {"airline": "All Nippon Airways", "depart_time": "02:35", "arrive_time": "10:35", "duration": "7 hr", "stops": 1, "stop_detail": "2 hr 45 min in Tokyo", "long_layover": false, "prices": {"Trip.com": {"cny": 7636, "native": "US$1,068", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=cts&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 2, "lowest_cny": 7636, "lowest_source": "Trip.com"}], "lowest_cny": 4346, "lowest_practical_cny": 4637, "all_warning": false, "sources": {"Google Flights": {"url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20CTS%20from%20PVG%20on%202027-02-04%20through%202027-02-14", "scraped_at": "2026-05-27T17:14:06", "error": null, "option_count": 2}, "Trip.com": {"url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=cts&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1", "scraped_at": "2026-05-27T17:16:05", "error": null, "option_count": 8}}, "history": {"min_cny": 4346, "last_seen": "2026-05-27", "days_count": 1}}}, "default_pair": "2027-02-04|2027-02-14"}, "NRT": {"date_pairs": {"2027-02-04|2027-02-14": {"query_id": "shanghai-rt|NRT|rt|PVG-NRT|2027-02-04|2027-02-14", "out_date": "2027-02-04", "back_date": "2027-02-14", "flights": [{"airline": "Jetstar", "depart_time": "2:20 AM", "arrive_time": "6:20 AM", "duration": "3 hr", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Google Flights": {"cny": 3182, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20NRT%20from%20PVG%20on%202027-02-04%20through%202027-02-14"}, "Trip.com": {"cny": 3646, "native": "US$510", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=nrt&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 3182, "lowest_source": "Google Flights"}, {"airline": "Korean Air", "depart_time": "11:20 AM", "arrive_time": "7:30 PM", "duration": "7 hr 10 min", "stops": 1, "stop_detail": "2 hr 30 min ICN", "long_layover": false, "prices": {"Google Flights": {"cny": 4557, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20NRT%20from%20PVG%20on%202027-02-04%20through%202027-02-14"}}, "max_layover_hr": 2, "lowest_cny": 4557, "lowest_source": "Google Flights"}, {"airline": "Korean Air", "depart_time": "2:00 PM", "arrive_time": "9:05 PM", "duration": "6 hr 5 min", "stops": 1, "stop_detail": "1 hr 35 min ICN", "long_layover": false, "prices": {"Google Flights": {"cny": 4747, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20NRT%20from%20PVG%20on%202027-02-04%20through%202027-02-14"}}, "max_layover_hr": 1, "lowest_cny": 4747, "lowest_source": "Google Flights"}, {"airline": "Korean Air", "depart_time": "8:50 AM", "arrive_time": "3:55 PM", "duration": "6 hr 5 min", "stops": 1, "stop_detail": "1 hr 25 min ICN", "long_layover": false, "prices": {"Google Flights": {"cny": 4917, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20NRT%20from%20PVG%20on%202027-02-04%20through%202027-02-14"}}, "max_layover_hr": 1, "lowest_cny": 4917, "lowest_source": "Google Flights"}, {"airline": "Asiana Airlines", "depart_time": "1:10 PM", "arrive_time": "9:00 PM", "duration": "6 hr 50 min", "stops": 1, "stop_detail": "2 hr 40 min ICN", "long_layover": false, "prices": {"Google Flights": {"cny": 5287, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20NRT%20from%20PVG%20on%202027-02-04%20through%202027-02-14"}}, "max_layover_hr": 2, "lowest_cny": 5287, "lowest_source": "Google Flights"}, {"airline": "ANA", "depart_time": "1:35 PM", "arrive_time": "5:25 PM", "duration": "2 hr 50 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Google Flights": {"cny": 6062, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20NRT%20from%20PVG%20on%202027-02-04%20through%202027-02-14"}, "Trip.com": {"cny": 6506, "native": "US$910", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=nrt&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 6062, "lowest_source": "Google Flights"}, {"airline": "China Eastern Airlines", "depart_time": "09:10", "arrive_time": "12:50", "duration": "2 hr 40 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 6099, "native": "US$853", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=nrt&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}, "Google Flights": {"cny": 6501, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20NRT%20from%20PVG%20on%202027-02-04%20through%202027-02-14"}}, "max_layover_hr": 0, "lowest_cny": 6099, "lowest_source": "Trip.com"}, {"airline": "China Eastern Airlines", "depart_time": "12:00", "arrive_time": "15:55", "duration": "2 hr 55 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 6099, "native": "US$853", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=nrt&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}, "Google Flights": {"cny": 6501, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20NRT%20from%20PVG%20on%202027-02-04%20through%202027-02-14"}}, "max_layover_hr": 0, "lowest_cny": 6099, "lowest_source": "Trip.com"}, {"airline": "China Eastern Airlines", "depart_time": "17:10", "arrive_time": "20:55", "duration": "2 hr 45 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 6099, "native": "US$853", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=nrt&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}, "Google Flights": {"cny": 6501, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20NRT%20from%20PVG%20on%202027-02-04%20through%202027-02-14"}}, "max_layover_hr": 0, "lowest_cny": 6099, "lowest_source": "Trip.com"}, {"airline": "China Southern Airlines", "depart_time": "09:15", "arrive_time": "13:15", "duration": "3 hr", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 7622, "native": "US$1,066", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=nrt&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}, "Google Flights": {"cny": 7945, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20NRT%20from%20PVG%20on%202027-02-04%20through%202027-02-14"}}, "max_layover_hr": 0, "lowest_cny": 7622, "lowest_source": "Trip.com"}, {"airline": "Air China", "depart_time": "09:40", "arrive_time": "13:40", "duration": "3 hr", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 7665, "native": "US$1,072", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=nrt&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 7665, "lowest_source": "Trip.com"}, {"airline": "Air China", "depart_time": "14:25", "arrive_time": "18:10", "duration": "2 hr 45 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 7665, "native": "US$1,072", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=nrt&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 7665, "lowest_source": "Trip.com"}], "lowest_cny": 3182, "lowest_practical_cny": 3182, "all_warning": false, "sources": {"Google Flights": {"url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20NRT%20from%20PVG%20on%202027-02-04%20through%202027-02-14", "scraped_at": "2026-05-27T17:14:33", "error": null, "option_count": 10}, "Trip.com": {"url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=nrt&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1", "scraped_at": "2026-05-27T17:16:54", "error": null, "option_count": 8}}, "history": {"min_cny": 3182, "last_seen": "2026-05-27", "days_count": 1}}}, "default_pair": "2027-02-04|2027-02-14"}, "HND": {"date_pairs": {"2027-02-04|2027-02-14": {"query_id": "shanghai-rt|HND|rt|PVG-HND|2027-02-04|2027-02-14", "out_date": "2027-02-04", "back_date": "2027-02-14", "flights": [{"airline": "All Nippon Airways", "depart_time": "02:35", "arrive_time": "06:15", "duration": "2 hr 40 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 6228, "native": "US$871", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=hnd&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 6228, "lowest_source": "Trip.com"}, {"airline": "All Nippon Airways", "depart_time": "08:30", "arrive_time": "12:15", "duration": "2 hr 45 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 6399, "native": "US$895", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=hnd&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 6399, "lowest_source": "Trip.com"}, {"airline": "Japan Airlines", "depart_time": "18:40", "arrive_time": "22:30", "duration": "2 hr 50 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 6521, "native": "US$912", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=hnd&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 6521, "lowest_source": "Trip.com"}, {"airline": "Japan Airlines", "depart_time": "08:55", "arrive_time": "12:40", "duration": "2 hr 45 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 6678, "native": "US$934", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=hnd&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 6678, "lowest_source": "Trip.com"}, {"airline": "China Eastern Airlines", "depart_time": "14:55", "arrive_time": "18:30", "duration": "2 hr 35 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 7558, "native": "US$1,057", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=hnd&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 7558, "lowest_source": "Trip.com"}, {"airline": "China Eastern Airlines", "depart_time": "17:25", "arrive_time": "20:50", "duration": "2 hr 25 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 7558, "native": "US$1,057", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=hnd&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 7558, "lowest_source": "Trip.com"}, {"airline": "Shanghai Airlines", "depart_time": "12:05", "arrive_time": "15:50", "duration": "2 hr 45 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 7565, "native": "US$1,058", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=hnd&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 7565, "lowest_source": "Trip.com"}, {"airline": "operated by Japan Airlines", "depart_time": "08:55", "arrive_time": "12:40", "duration": "2 hr 45 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 11290, "native": "US$1,579", "url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=hnd&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 11290, "lowest_source": "Trip.com"}], "lowest_cny": 6228, "lowest_practical_cny": 6228, "all_warning": false, "sources": {"Google Flights": {"url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20HND%20from%20PVG%20on%202027-02-04%20through%202027-02-14", "scraped_at": "2026-05-27T17:15:01", "error": "no price text appeared", "option_count": 0}, "Trip.com": {"url": "https://www.trip.com/flights/showfarefirst?dcity=pvg&acity=hnd&ddate=2027-02-04&rdate=2027-02-14&triptype=rt&class=y&adult=1", "scraped_at": "2026-05-27T17:17:35", "error": null, "option_count": 8}}, "history": {"min_cny": 6228, "last_seen": "2026-05-27", "days_count": 1}}}, "default_pair": "2027-02-04|2027-02-14"}}}, "sanya-pek": {"label": "三亚去 / 北京回", "trip_type": "openjaw", "outbound_origin": "SYX", "inbound_dest": "PEK", "outbound_dates": ["2027-02-08", "2027-02-09", "2027-02-10"], "outbound_default": "2027-02-09", "inbound_dates": ["2027-02-13", "2027-02-14", "2027-02-15"], "inbound_default": "2027-02-14", "hubs": {"CTS": {"outbound": {"2027-02-09": {"query_id": "sanya-pek|CTS|outbound|SYX-CTS|2027-02-09|-", "out_date": "2027-02-09", "back_date": null, "flights": [{"airline": "China Southern, ANA", "depart_time": "11:15 PM", "arrive_time": "", "duration": "18 hr 20 min", "stops": 2, "stop_detail": "", "long_layover": true, "prices": {"Google Flights": {"cny": 3029, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20CTS%20from%20SYX%20on%202027-02-09%20oneway"}}, "max_layover_hr": 0, "lowest_cny": 3029, "lowest_source": "Google Flights"}, {"airline": "China Southern, Jetstar", "depart_time": "11:15 PM", "arrive_time": "", "duration": "19 hr 35 min", "stops": 2, "stop_detail": "", "long_layover": true, "prices": {"Google Flights": {"cny": 3041, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20CTS%20from%20SYX%20on%202027-02-09%20oneway"}}, "max_layover_hr": 0, "lowest_cny": 3041, "lowest_source": "Google Flights"}, {"airline": "China Southern, Jetstar", "depart_time": "8:25 PM", "arrive_time": "", "duration": "22 hr 25 min", "stops": 2, "stop_detail": "", "long_layover": true, "prices": {"Google Flights": {"cny": 3291, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20CTS%20from%20SYX%20on%202027-02-09%20oneway"}}, "max_layover_hr": 0, "lowest_cny": 3291, "lowest_source": "Google Flights"}, {"airline": "China Southern, Jetstar", "depart_time": "2:00 PM", "arrive_time": "", "duration": "25 hr 25 min", "stops": 2, "stop_detail": "", "long_layover": true, "prices": {"Google Flights": {"cny": 3371, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20CTS%20from%20SYX%20on%202027-02-09%20oneway"}}, "max_layover_hr": 0, "lowest_cny": 3371, "lowest_source": "Google Flights"}, {"airline": "China Southern, Jetstar", "depart_time": "8:55 PM", "arrive_time": "", "duration": "21 hr 55 min", "stops": 2, "stop_detail": "", "long_layover": true, "prices": {"Google Flights": {"cny": 3371, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20CTS%20from%20SYX%20on%202027-02-09%20oneway"}}, "max_layover_hr": 0, "lowest_cny": 3371, "lowest_source": "Google Flights"}, {"airline": "China Southern, JAL", "depart_time": "8:25 PM", "arrive_time": "", "duration": "21 hr 5 min", "stops": 2, "stop_detail": "", "long_layover": true, "prices": {"Google Flights": {"cny": 4584, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20CTS%20from%20SYX%20on%202027-02-09%20oneway"}}, "max_layover_hr": 0, "lowest_cny": 4584, "lowest_source": "Google Flights"}, {"airline": "China Southern, JAL", "depart_time": "11:15 PM", "arrive_time": "", "duration": "19 hr", "stops": 2, "stop_detail": "", "long_layover": true, "prices": {"Google Flights": {"cny": 4584, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20CTS%20from%20SYX%20on%202027-02-09%20oneway"}}, "max_layover_hr": 0, "lowest_cny": 4584, "lowest_source": "Google Flights"}, {"airline": "China Eastern", "depart_time": "8:40 PM", "arrive_time": "", "duration": "14 hr 50 min", "stops": 1, "stop_detail": "", "long_layover": true, "prices": {"Google Flights": {"cny": 6033, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20CTS%20from%20SYX%20on%202027-02-09%20oneway"}}, "max_layover_hr": 0, "lowest_cny": 6033, "lowest_source": "Google Flights"}, {"airline": "Hong Kong Airlines", "depart_time": "10:05 PM", "arrive_time": "", "duration": "15 hr 55 min", "stops": 1, "stop_detail": "9 hr 30 min HKG", "long_layover": true, "prices": {"Google Flights": {"cny": 6383, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20CTS%20from%20SYX%20on%202027-02-09%20oneway"}}, "max_layover_hr": 9, "lowest_cny": 6383, "lowest_source": "Google Flights"}, {"airline": "Hong Kong Airlines", "depart_time": "10:05 PM", "arrive_time": "", "duration": "15 hr 15 min", "stops": 1, "stop_detail": "8 hr 55 min HKG", "long_layover": true, "prices": {"Google Flights": {"cny": 6761, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20CTS%20from%20SYX%20on%202027-02-09%20oneway"}}, "max_layover_hr": 8, "lowest_cny": 6761, "lowest_source": "Google Flights"}], "lowest_cny": 3029, "lowest_practical_cny": null, "all_warning": true, "sources": {"Google Flights": {"url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20CTS%20from%20SYX%20on%202027-02-09%20oneway", "scraped_at": "2026-05-27T17:14:16", "error": null, "option_count": 10}, "Trip.com": {"url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=cts&ddate=2027-02-09&triptype=ow&class=y&adult=1", "scraped_at": "2026-05-27T17:16:20", "error": "no flight items appeared", "option_count": 0}}, "history": {"min_cny": 3029, "last_seen": "2026-05-27", "days_count": 1}}}, "inbound": {"2027-02-14": {"query_id": "sanya-pek|CTS|inbound|CTS-PEK|2027-02-14|-", "out_date": "2027-02-14", "back_date": null, "flights": [{"airline": "Air ChinaANA", "depart_time": "1:55 PM", "arrive_time": "6:00 PM", "duration": "5 hr 5 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Google Flights": {"cny": 2667, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20CTS%20on%202027-02-14%20oneway"}}, "max_layover_hr": 0, "lowest_cny": 2667, "lowest_source": "Google Flights"}, {"airline": "Eastar Jet, Korean Air", "depart_time": "13:00", "arrive_time": "22:15", "duration": "10 hr 15 min", "stops": 1, "stop_detail": "4 hr 50 min in Seoul", "long_layover": false, "prices": {"Trip.com": {"cny": 2867, "native": "US$401", "url": "https://www.trip.com/flights/showfarefirst?dcity=cts&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 4, "lowest_cny": 2867, "lowest_source": "Trip.com"}, {"airline": "Korean Air, Asiana Airlines", "depart_time": "2:00 PM", "arrive_time": "", "duration": "20 hr 45 min", "stops": 1, "stop_detail": "15 hr 5 min ICN", "long_layover": true, "prices": {"Google Flights": {"cny": 3555, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20CTS%20on%202027-02-14%20oneway"}}, "max_layover_hr": 15, "lowest_cny": 3555, "lowest_source": "Google Flights"}, {"airline": "Eastar Jet, Air China", "depart_time": "11:20", "arrive_time": "19:00", "duration": "8 hr 40 min", "stops": 1, "stop_detail": "3 hr 15 min in Seoul", "long_layover": false, "prices": {"Trip.com": {"cny": 3718, "native": "US$520", "url": "https://www.trip.com/flights/showfarefirst?dcity=cts&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 3, "lowest_cny": 3718, "lowest_source": "Trip.com"}, {"airline": "Asiana Airlines", "depart_time": "5:30 PM", "arrive_time": "09:45", "duration": "17 hr 15 min", "stops": 1, "stop_detail": "11 hr 25 min ICN", "long_layover": true, "prices": {"Google Flights": {"cny": 3776, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20CTS%20on%202027-02-14%20oneway"}, "Trip.com": {"cny": 3954, "native": "US$553", "url": "https://www.trip.com/flights/showfarefirst?dcity=cts&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 11, "lowest_cny": 3776, "lowest_source": "Google Flights"}, {"airline": "Asiana Airlines", "depart_time": "17:30", "arrive_time": "14:10", "duration": "21 hr 40 min", "stops": 1, "stop_detail": "15 hr 55 min in Seoul", "long_layover": true, "prices": {"Trip.com": {"cny": 3954, "native": "US$553", "url": "https://www.trip.com/flights/showfarefirst?dcity=cts&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 15, "lowest_cny": 3954, "lowest_source": "Trip.com"}, {"airline": "Asiana Airlines", "depart_time": "17:30", "arrive_time": "16:25", "duration": "23 hr 55 min", "stops": 1, "stop_detail": "18 hr 5 min in Seoul", "long_layover": true, "prices": {"Trip.com": {"cny": 3954, "native": "US$553", "url": "https://www.trip.com/flights/showfarefirst?dcity=cts&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 18, "lowest_cny": 3954, "lowest_source": "Trip.com"}, {"airline": "Korean Air", "depart_time": "2:00 PM", "arrive_time": "", "duration": "23 hr 40 min", "stops": 1, "stop_detail": "17 hr 55 min ICN", "long_layover": true, "prices": {"Google Flights": {"cny": 4011, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20CTS%20on%202027-02-14%20oneway"}}, "max_layover_hr": 17, "lowest_cny": 4011, "lowest_source": "Google Flights"}, {"airline": "Korean Air, Asiana Airlines", "depart_time": "4:50 PM", "arrive_time": "", "duration": "17 hr 55 min", "stops": 1, "stop_detail": "12 hr 15 min ICN", "long_layover": true, "prices": {"Google Flights": {"cny": 4066, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20CTS%20on%202027-02-14%20oneway"}}, "max_layover_hr": 12, "lowest_cny": 4066, "lowest_source": "Google Flights"}, {"airline": "operated by Japan Airlines", "depart_time": "21:25", "arrive_time": "12:00", "duration": "15 hr 35 min", "stops": 1, "stop_detail": "9 hr 40 min in Tokyo", "long_layover": true, "prices": {"Trip.com": {"cny": 4133, "native": "US$578", "url": "https://www.trip.com/flights/showfarefirst?dcity=cts&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 9, "lowest_cny": 4133, "lowest_source": "Trip.com"}, {"airline": "Korean Air", "depart_time": "2:00 PM", "arrive_time": "", "duration": "20 hr 25 min", "stops": 1, "stop_detail": "14 hr 40 min ICN", "long_layover": true, "prices": {"Google Flights": {"cny": 4394, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20CTS%20on%202027-02-14%20oneway"}}, "max_layover_hr": 14, "lowest_cny": 4394, "lowest_source": "Google Flights"}, {"airline": "Korean Air", "depart_time": "4:50 PM", "arrive_time": "", "duration": "20 hr 50 min", "stops": 1, "stop_detail": "15 hr 5 min ICN", "long_layover": true, "prices": {"Google Flights": {"cny": 4394, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20CTS%20on%202027-02-14%20oneway"}}, "max_layover_hr": 15, "lowest_cny": 4394, "lowest_source": "Google Flights"}, {"airline": "Korean Air", "depart_time": "2:00 PM", "arrive_time": "10:15 PM", "duration": "9 hr 15 min", "stops": 1, "stop_detail": "3 hr 35 min ICN", "long_layover": false, "prices": {"Google Flights": {"cny": 5288, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20CTS%20on%202027-02-14%20oneway"}}, "max_layover_hr": 3, "lowest_cny": 5288, "lowest_source": "Google Flights"}, {"airline": "JAL", "depart_time": "12:55 PM", "arrive_time": "8:15 PM", "duration": "8 hr 20 min", "stops": 1, "stop_detail": "2 hr 15 min HND", "long_layover": false, "prices": {"Google Flights": {"cny": 8116, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20CTS%20on%202027-02-14%20oneway"}}, "max_layover_hr": 2, "lowest_cny": 8116, "lowest_source": "Google Flights"}, {"airline": "Air China", "depart_time": "13:55", "arrive_time": "18:00", "duration": "5 hr 5 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 12205, "native": "US$1,707", "url": "https://www.trip.com/flights/showfarefirst?dcity=cts&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 12205, "lowest_source": "Trip.com"}, {"airline": "operated by Air China", "depart_time": "13:55", "arrive_time": "18:00", "duration": "5 hr 5 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 12956, "native": "US$1,812", "url": "https://www.trip.com/flights/showfarefirst?dcity=cts&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 12956, "lowest_source": "Trip.com"}], "lowest_cny": 2667, "lowest_practical_cny": 2667, "all_warning": false, "sources": {"Google Flights": {"url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20CTS%20on%202027-02-14%20oneway", "scraped_at": "2026-05-27T17:14:25", "error": null, "option_count": 9}, "Trip.com": {"url": "https://www.trip.com/flights/showfarefirst?dcity=cts&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1", "scraped_at": "2026-05-27T17:16:43", "error": null, "option_count": 8}}, "history": {"min_cny": 2667, "last_seen": "2026-05-27", "days_count": 1}}}}, "NRT": {"outbound": {"2027-02-09": {"query_id": "sanya-pek|NRT|outbound|SYX-NRT|2027-02-09|-", "out_date": "2027-02-09", "back_date": null, "flights": [{"airline": "China Southern", "depart_time": "11:15 PM", "arrive_time": "13:20", "duration": "13 hr 5 min", "stops": 1, "stop_detail": "7 hr 20 min CAN", "long_layover": false, "prices": {"Google Flights": {"cny": 1868, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20NRT%20from%20SYX%20on%202027-02-09%20oneway"}, "Trip.com": {"cny": 2095, "native": "US$293", "url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=nrt&ddate=2027-02-09&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 7, "lowest_cny": 1868, "lowest_source": "Google Flights"}, {"airline": "China Southern", "depart_time": "8:55 PM", "arrive_time": "12:45", "duration": "14 hr 50 min", "stops": 1, "stop_detail": "7 hr SHE", "long_layover": true, "prices": {"Google Flights": {"cny": 1948, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20NRT%20from%20SYX%20on%202027-02-09%20oneway"}, "Trip.com": {"cny": 2181, "native": "US$305", "url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=nrt&ddate=2027-02-09&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 7, "lowest_cny": 1948, "lowest_source": "Google Flights"}, {"airline": "China Southern Airlines", "depart_time": "20:25", "arrive_time": "13:20", "duration": "15 hr 55 min", "stops": 1, "stop_detail": "10 hr 5 min in Guangzhou", "long_layover": true, "prices": {"Trip.com": {"cny": 2095, "native": "US$293", "url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=nrt&ddate=2027-02-09&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 10, "lowest_cny": 2095, "lowest_source": "Trip.com"}, {"airline": "China Southern Airlines", "depart_time": "19:15", "arrive_time": "13:20", "duration": "17 hr 5 min", "stops": 1, "stop_detail": "11 hr 15 min in Guangzhou", "long_layover": true, "prices": {"Trip.com": {"cny": 2095, "native": "US$293", "url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=nrt&ddate=2027-02-09&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 11, "lowest_cny": 2095, "lowest_source": "Trip.com"}, {"airline": "China Southern Airlines", "depart_time": "14:45", "arrive_time": "13:20", "duration": "21 hr 35 min", "stops": 1, "stop_detail": "15 hr 55 min in Guangzhou", "long_layover": true, "prices": {"Trip.com": {"cny": 2095, "native": "US$293", "url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=nrt&ddate=2027-02-09&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 15, "lowest_cny": 2095, "lowest_source": "Trip.com"}, {"airline": "China Southern Airlines", "depart_time": "13:10", "arrive_time": "13:20", "duration": "23 hr 10 min", "stops": 1, "stop_detail": "17 hr 5 min in Guangzhou", "long_layover": true, "prices": {"Trip.com": {"cny": 2095, "native": "US$293", "url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=nrt&ddate=2027-02-09&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 17, "lowest_cny": 2095, "lowest_source": "Trip.com"}, {"airline": "China Southern Airlines", "depart_time": "08:00", "arrive_time": "13:20", "duration": "28 hr 20 min", "stops": 1, "stop_detail": "22 hr 35 min in Guangzhou", "long_layover": true, "prices": {"Trip.com": {"cny": 2095, "native": "US$293", "url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=nrt&ddate=2027-02-09&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 22, "lowest_cny": 2095, "lowest_source": "Trip.com"}, {"airline": "China Southern Airlines", "depart_time": "07:00", "arrive_time": "13:20", "duration": "29 hr 20 min", "stops": 1, "stop_detail": "23 hr 50 min in Guangzhou", "long_layover": true, "prices": {"Trip.com": {"cny": 2095, "native": "US$293", "url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=nrt&ddate=2027-02-09&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 23, "lowest_cny": 2095, "lowest_source": "Trip.com"}, {"airline": "XiamenAir", "depart_time": "9:10 PM", "arrive_time": "", "duration": "15 hr 35 min", "stops": 1, "stop_detail": "10 hr 10 min XMN", "long_layover": true, "prices": {"Google Flights": {"cny": 3718, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20NRT%20from%20SYX%20on%202027-02-09%20oneway"}}, "max_layover_hr": 10, "lowest_cny": 3718, "lowest_source": "Google Flights"}, {"airline": "China Southern", "depart_time": "5:00 PM", "arrive_time": "", "duration": "17 hr 50 min", "stops": 1, "stop_detail": "9 hr 50 min HRB", "long_layover": true, "prices": {"Google Flights": {"cny": 3948, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20NRT%20from%20SYX%20on%202027-02-09%20oneway"}}, "max_layover_hr": 9, "lowest_cny": 3948, "lowest_source": "Google Flights"}, {"airline": "Hainan", "depart_time": "8:10 PM", "arrive_time": "", "duration": "38 hr 45 min", "stops": 2, "stop_detail": "", "long_layover": true, "prices": {"Google Flights": {"cny": 9678, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20NRT%20from%20SYX%20on%202027-02-09%20oneway"}}, "max_layover_hr": 0, "lowest_cny": 9678, "lowest_source": "Google Flights"}, {"airline": "Shenzhen", "depart_time": "11:00 PM", "arrive_time": "", "duration": "18 hr", "stops": 1, "stop_detail": "12 hr 35 min SZX", "long_layover": true, "prices": {"Google Flights": {"cny": 10208, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20NRT%20from%20SYX%20on%202027-02-09%20oneway"}}, "max_layover_hr": 12, "lowest_cny": 10208, "lowest_source": "Google Flights"}, {"airline": "China Southern Airlines, All Nippon Airways", "depart_time": "08:10", "arrive_time": "17:50", "duration": "8 hr 40 min", "stops": 1, "stop_detail": "2 hr 45 min in Hangzhou", "long_layover": false, "prices": {"Trip.com": {"cny": 21507, "native": "US$3,008", "url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=nrt&ddate=2027-02-09&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 2, "lowest_cny": 21507, "lowest_source": "Trip.com"}], "lowest_cny": 1868, "lowest_practical_cny": 1868, "all_warning": false, "sources": {"Google Flights": {"url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20NRT%20from%20SYX%20on%202027-02-09%20oneway", "scraped_at": "2026-05-27T17:14:42", "error": null, "option_count": 6}, "Trip.com": {"url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=nrt&ddate=2027-02-09&triptype=ow&class=y&adult=1", "scraped_at": "2026-05-27T17:17:09", "error": null, "option_count": 9}}, "history": {"min_cny": 1868, "last_seen": "2026-05-27", "days_count": 1}}}, "inbound": {"2027-02-14": {"query_id": "sanya-pek|NRT|inbound|NRT-PEK|2027-02-14|-", "out_date": "2027-02-14", "back_date": null, "flights": [{"airline": "MIAT", "depart_time": "3:30 PM", "arrive_time": "", "duration": "20 hr", "stops": 1, "stop_detail": "11 hr 40 min UBN", "long_layover": true, "prices": {"Google Flights": {"cny": 2045, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20NRT%20on%202027-02-14%20oneway"}}, "max_layover_hr": 11, "lowest_cny": 2045, "lowest_source": "Google Flights"}, {"airline": "Miat Mongolian Airlines", "depart_time": "15:30", "arrive_time": "10:30", "duration": "20 hr", "stops": 1, "stop_detail": "11 hr 40 min in Ulaanbaatar", "long_layover": true, "prices": {"Trip.com": {"cny": 2081, "native": "US$291", "url": "https://www.trip.com/flights/showfarefirst?dcity=nrt&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 11, "lowest_cny": 2081, "lowest_source": "Trip.com"}, {"airline": "Asiana Airlines", "depart_time": "9:00 AM", "arrive_time": "2:10 PM", "duration": "6 hr 10 min", "stops": 1, "stop_detail": "1 hr 15 min ICN", "long_layover": false, "prices": {"Google Flights": {"cny": 2352, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20NRT%20on%202027-02-14%20oneway"}, "Trip.com": {"cny": 2438, "native": "US$341", "url": "https://www.trip.com/flights/showfarefirst?dcity=nrt&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 1, "lowest_cny": 2352, "lowest_source": "Google Flights"}, {"airline": "Asiana Airlines", "depart_time": "7:35 PM", "arrive_time": "09:45", "duration": "15 hr 10 min", "stops": 1, "stop_detail": "9 hr 55 min ICN", "long_layover": true, "prices": {"Google Flights": {"cny": 2352, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20NRT%20on%202027-02-14%20oneway"}, "Trip.com": {"cny": 2438, "native": "US$341", "url": "https://www.trip.com/flights/showfarefirst?dcity=nrt&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 9, "lowest_cny": 2352, "lowest_source": "Google Flights"}, {"airline": "Eastar Jet, Korean Air", "depart_time": "11:50", "arrive_time": "22:15", "duration": "11 hr 25 min", "stops": 1, "stop_detail": "6 hr 5 min in Seoul", "long_layover": false, "prices": {"Trip.com": {"cny": 2438, "native": "US$341", "url": "https://www.trip.com/flights/showfarefirst?dcity=nrt&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 6, "lowest_cny": 2438, "lowest_source": "Trip.com"}, {"airline": "Asiana Airlines", "depart_time": "19:35", "arrive_time": "14:10", "duration": "19 hr 35 min", "stops": 1, "stop_detail": "14 hr 25 min in Seoul", "long_layover": true, "prices": {"Trip.com": {"cny": 2438, "native": "US$341", "url": "https://www.trip.com/flights/showfarefirst?dcity=nrt&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 14, "lowest_cny": 2438, "lowest_source": "Trip.com"}, {"airline": "Asiana Airlines", "depart_time": "13:20", "arrive_time": "09:45", "duration": "21 hr 25 min", "stops": 1, "stop_detail": "16 hr 25 min in Seoul", "long_layover": true, "prices": {"Trip.com": {"cny": 2438, "native": "US$341", "url": "https://www.trip.com/flights/showfarefirst?dcity=nrt&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 16, "lowest_cny": 2438, "lowest_source": "Trip.com"}, {"airline": "Korean Air, Asiana AirlinesJAL", "depart_time": "8:40 PM", "arrive_time": "", "duration": "18 hr 30 min", "stops": 1, "stop_detail": "13 hr 25 min ICN", "long_layover": true, "prices": {"Google Flights": {"cny": 2475, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20NRT%20on%202027-02-14%20oneway"}}, "max_layover_hr": 13, "lowest_cny": 2475, "lowest_source": "Google Flights"}, {"airline": "Korean Air, Asiana Airlines", "depart_time": "8:40 PM", "arrive_time": "", "duration": "14 hr 5 min", "stops": 1, "stop_detail": "", "long_layover": true, "prices": {"Google Flights": {"cny": 2538, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20NRT%20on%202027-02-14%20oneway"}}, "max_layover_hr": 0, "lowest_cny": 2538, "lowest_source": "Google Flights"}, {"airline": "Korean Air, Asiana AirlinesJAL", "depart_time": "8:40 PM", "arrive_time": "", "duration": "14 hr 5 min", "stops": 1, "stop_detail": "8 hr 55 min ICN", "long_layover": true, "prices": {"Google Flights": {"cny": 2633, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20NRT%20on%202027-02-14%20oneway"}}, "max_layover_hr": 8, "lowest_cny": 2633, "lowest_source": "Google Flights"}, {"airline": "Korean Air, Asiana Airlines", "depart_time": "9:15 AM", "arrive_time": "4:25 PM", "duration": "8 hr 10 min", "stops": 1, "stop_detail": "3 hr ICN", "long_layover": false, "prices": {"Google Flights": {"cny": 2838, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20NRT%20on%202027-02-14%20oneway"}}, "max_layover_hr": 3, "lowest_cny": 2838, "lowest_source": "Google Flights"}, {"airline": "Korean AirJAL", "depart_time": "2:00 PM", "arrive_time": "10:15 PM", "duration": "9 hr 15 min", "stops": 1, "stop_detail": "4 hr 10 min ICN", "long_layover": false, "prices": {"Google Flights": {"cny": 3225, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20NRT%20on%202027-02-14%20oneway"}}, "max_layover_hr": 4, "lowest_cny": 3225, "lowest_source": "Google Flights"}, {"airline": "China Eastern", "depart_time": "4:55 PM", "arrive_time": "11:50 PM", "duration": "7 hr 55 min", "stops": 1, "stop_detail": "1 hr 45 min PVG", "long_layover": false, "prices": {"Google Flights": {"cny": 4778, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20NRT%20on%202027-02-14%20oneway"}}, "max_layover_hr": 1, "lowest_cny": 4778, "lowest_source": "Google Flights"}, {"airline": "Air China", "depart_time": "3:15 PM", "arrive_time": "6:40 PM", "duration": "4 hr 25 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Google Flights": {"cny": 11412, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20NRT%20on%202027-02-14%20oneway"}, "Trip.com": {"cny": 12234, "native": "US$1,711", "url": "https://www.trip.com/flights/showfarefirst?dcity=nrt&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 11412, "lowest_source": "Google Flights"}, {"airline": "Air China", "depart_time": "20:15", "arrive_time": "23:40", "duration": "4 hr 25 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 12234, "native": "US$1,711", "url": "https://www.trip.com/flights/showfarefirst?dcity=nrt&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 12234, "lowest_source": "Trip.com"}], "lowest_cny": 2045, "lowest_practical_cny": 2352, "all_warning": false, "sources": {"Google Flights": {"url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20NRT%20on%202027-02-14%20oneway", "scraped_at": "2026-05-27T17:14:53", "error": null, "option_count": 10}, "Trip.com": {"url": "https://www.trip.com/flights/showfarefirst?dcity=nrt&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1", "scraped_at": "2026-05-27T17:17:25", "error": null, "option_count": 8}}, "history": {"min_cny": 2045, "last_seen": "2026-05-27", "days_count": 1}}}}, "HND": {"outbound": {"2027-02-09": {"query_id": "sanya-pek|HND|outbound|SYX-HND|2027-02-09|-", "out_date": "2027-02-09", "back_date": null, "flights": [{"airline": "China Southern", "depart_time": "11:15 PM", "arrive_time": "13:35", "duration": "13 hr 20 min", "stops": 1, "stop_detail": "7 hr 55 min CAN", "long_layover": false, "prices": {"Google Flights": {"cny": 1868, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20HND%20from%20SYX%20on%202027-02-09%20oneway"}, "Trip.com": {"cny": 2095, "native": "US$293", "url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=hnd&ddate=2027-02-09&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 7, "lowest_cny": 1868, "lowest_source": "Google Flights"}, {"airline": "China Southern Airlines", "depart_time": "20:25", "arrive_time": "13:35", "duration": "16 hr 10 min", "stops": 1, "stop_detail": "10 hr 40 min in Guangzhou", "long_layover": true, "prices": {"Trip.com": {"cny": 2095, "native": "US$293", "url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=hnd&ddate=2027-02-09&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 10, "lowest_cny": 2095, "lowest_source": "Trip.com"}, {"airline": "China Southern Airlines", "depart_time": "19:15", "arrive_time": "13:35", "duration": "17 hr 20 min", "stops": 1, "stop_detail": "11 hr 50 min in Guangzhou", "long_layover": true, "prices": {"Trip.com": {"cny": 2095, "native": "US$293", "url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=hnd&ddate=2027-02-09&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 11, "lowest_cny": 2095, "lowest_source": "Trip.com"}, {"airline": "China Southern Airlines", "depart_time": "23:15", "arrive_time": "20:00", "duration": "19 hr 45 min", "stops": 1, "stop_detail": "14 hr 15 min in Guangzhou", "long_layover": true, "prices": {"Trip.com": {"cny": 2095, "native": "US$293", "url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=hnd&ddate=2027-02-09&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 14, "lowest_cny": 2095, "lowest_source": "Trip.com"}, {"airline": "China Southern Airlines", "depart_time": "14:45", "arrive_time": "13:35", "duration": "21 hr 50 min", "stops": 1, "stop_detail": "16 hr 30 min in Guangzhou", "long_layover": true, "prices": {"Trip.com": {"cny": 2095, "native": "US$293", "url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=hnd&ddate=2027-02-09&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 16, "lowest_cny": 2095, "lowest_source": "Trip.com"}, {"airline": "China Southern Airlines", "depart_time": "20:25", "arrive_time": "20:00", "duration": "22 hr 35 min", "stops": 1, "stop_detail": "17 hr in Guangzhou", "long_layover": true, "prices": {"Trip.com": {"cny": 2095, "native": "US$293", "url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=hnd&ddate=2027-02-09&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 17, "lowest_cny": 2095, "lowest_source": "Trip.com"}, {"airline": "China Southern Airlines", "depart_time": "13:10", "arrive_time": "13:35", "duration": "23 hr 25 min", "stops": 1, "stop_detail": "17 hr 40 min in Guangzhou", "long_layover": true, "prices": {"Trip.com": {"cny": 2095, "native": "US$293", "url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=hnd&ddate=2027-02-09&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 17, "lowest_cny": 2095, "lowest_source": "Trip.com"}, {"airline": "China Southern Airlines", "depart_time": "19:15", "arrive_time": "20:00", "duration": "23 hr 45 min", "stops": 1, "stop_detail": "18 hr 10 min in Guangzhou", "long_layover": true, "prices": {"Trip.com": {"cny": 2095, "native": "US$293", "url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=hnd&ddate=2027-02-09&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 18, "lowest_cny": 2095, "lowest_source": "Trip.com"}, {"airline": "China Southern", "depart_time": "8:00 AM", "arrive_time": "8:00 PM", "duration": "11 hr", "stops": 1, "stop_detail": "5 hr 30 min CAN", "long_layover": false, "prices": {"Google Flights": {"cny": 7128, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20HND%20from%20SYX%20on%202027-02-09%20oneway"}}, "max_layover_hr": 5, "lowest_cny": 7128, "lowest_source": "Google Flights"}], "lowest_cny": 1868, "lowest_practical_cny": 1868, "all_warning": false, "sources": {"Google Flights": {"url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20HND%20from%20SYX%20on%202027-02-09%20oneway", "scraped_at": "2026-05-27T17:15:45", "error": null, "option_count": 2}, "Trip.com": {"url": "https://www.trip.com/flights/showfarefirst?dcity=syx&acity=hnd&ddate=2027-02-09&triptype=ow&class=y&adult=1", "scraped_at": "2026-05-27T17:17:50", "error": null, "option_count": 8}}, "history": {"min_cny": 1868, "last_seen": "2026-05-27", "days_count": 1}}}, "inbound": {"2027-02-14": {"query_id": "sanya-pek|HND|inbound|HND-PEK|2027-02-14|-", "out_date": "2027-02-14", "back_date": null, "flights": [{"airline": "Korean Air", "depart_time": "2:00 AM", "arrive_time": "9:25 AM", "duration": "8 hr 25 min", "stops": 1, "stop_detail": "3 hr 5 min ICN", "long_layover": false, "prices": {"Google Flights": {"cny": 4205, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20HND%20on%202027-02-14%20oneway"}}, "max_layover_hr": 3, "lowest_cny": 4205, "lowest_source": "Google Flights"}, {"airline": "Asiana Airlines", "depart_time": "1:30 AM", "arrive_time": "9:45 AM", "duration": "9 hr 15 min", "stops": 1, "stop_detail": "4 hr 10 min ICN", "long_layover": false, "prices": {"Google Flights": {"cny": 4695, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20HND%20on%202027-02-14%20oneway"}}, "max_layover_hr": 4, "lowest_cny": 4695, "lowest_source": "Google Flights"}, {"airline": "Air China", "depart_time": "08:30", "arrive_time": "11:40", "duration": "4 hr 10 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 5105, "native": "US$714", "url": "https://www.trip.com/flights/showfarefirst?dcity=hnd&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 5105, "lowest_source": "Trip.com"}, {"airline": "Air China", "depart_time": "14:20", "arrive_time": "17:40", "duration": "4 hr 20 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 5105, "native": "US$714", "url": "https://www.trip.com/flights/showfarefirst?dcity=hnd&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 5105, "lowest_source": "Trip.com"}, {"airline": "Air China", "depart_time": "15:25", "arrive_time": "18:45", "duration": "4 hr 20 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 5105, "native": "US$714", "url": "https://www.trip.com/flights/showfarefirst?dcity=hnd&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 5105, "lowest_source": "Trip.com"}, {"airline": "Air China", "depart_time": "18:00", "arrive_time": "21:20", "duration": "4 hr 20 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 5105, "native": "US$714", "url": "https://www.trip.com/flights/showfarefirst?dcity=hnd&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 5105, "lowest_source": "Trip.com"}, {"airline": "Air China", "depart_time": "21:00", "arrive_time": "00:20", "duration": "4 hr 20 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 5105, "native": "US$714", "url": "https://www.trip.com/flights/showfarefirst?dcity=hnd&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 5105, "lowest_source": "Trip.com"}, {"airline": "China Airlines", "depart_time": "7:55 AM", "arrive_time": "7:05 PM", "duration": "12 hr 10 min", "stops": 1, "stop_detail": "", "long_layover": false, "prices": {"Google Flights": {"cny": 5130, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20HND%20on%202027-02-14%20oneway"}}, "max_layover_hr": 0, "lowest_cny": 5130, "lowest_source": "Google Flights"}, {"airline": "operated by Japan Airlines", "depart_time": "08:50", "arrive_time": "12:00", "duration": "4 hr 10 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 5799, "native": "US$811", "url": "https://www.trip.com/flights/showfarefirst?dcity=hnd&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 5799, "lowest_source": "Trip.com"}, {"airline": "operated by Japan Airlines", "depart_time": "16:55", "arrive_time": "20:15", "duration": "4 hr 20 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Trip.com": {"cny": 5799, "native": "US$811", "url": "https://www.trip.com/flights/showfarefirst?dcity=hnd&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 5799, "lowest_source": "Trip.com"}, {"airline": "JAL", "depart_time": "4:55 PM", "arrive_time": "8:15 PM", "duration": "4 hr 20 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Google Flights": {"cny": 7741, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20HND%20on%202027-02-14%20oneway"}}, "max_layover_hr": 0, "lowest_cny": 7741, "lowest_source": "Google Flights"}, {"airline": "JAL", "depart_time": "8:50 AM", "arrive_time": "12:00 PM", "duration": "4 hr 10 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Google Flights": {"cny": 7954, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20HND%20on%202027-02-14%20oneway"}}, "max_layover_hr": 0, "lowest_cny": 7954, "lowest_source": "Google Flights"}, {"airline": "ANA", "depart_time": "5:25 PM", "arrive_time": "8:35 PM", "duration": "4 hr 10 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Google Flights": {"cny": 8025, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20HND%20on%202027-02-14%20oneway"}, "Trip.com": {"cny": 8880, "native": "US$1,242", "url": "https://www.trip.com/flights/showfarefirst?dcity=hnd&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1"}}, "max_layover_hr": 0, "lowest_cny": 8025, "lowest_source": "Google Flights"}, {"airline": "ANA", "depart_time": "8:55 AM", "arrive_time": "12:15 PM", "duration": "4 hr 20 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Google Flights": {"cny": 8238, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20HND%20on%202027-02-14%20oneway"}}, "max_layover_hr": 0, "lowest_cny": 8238, "lowest_source": "Google Flights"}, {"airline": "Air ChinaANA", "depart_time": "6:00 PM", "arrive_time": "9:20 PM", "duration": "4 hr 20 min", "stops": 0, "stop_detail": "", "long_layover": false, "prices": {"Google Flights": {"cny": 14423, "native": "", "url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20HND%20on%202027-02-14%20oneway"}}, "max_layover_hr": 0, "lowest_cny": 14423, "lowest_source": "Google Flights"}], "lowest_cny": 4205, "lowest_practical_cny": 4205, "all_warning": false, "sources": {"Google Flights": {"url": "https://www.google.com/travel/flights?hl=en&curr=CNY&gl=us&q=Flights%20to%20PEK%20from%20HND%20on%202027-02-14%20oneway", "scraped_at": "2026-05-27T17:15:55", "error": null, "option_count": 8}, "Trip.com": {"url": "https://www.trip.com/flights/showfarefirst?dcity=hnd&acity=pek&ddate=2027-02-14&triptype=ow&class=y&adult=1", "scraped_at": "2026-05-27T17:18:01", "error": null, "option_count": 8}}, "history": {"min_cny": 4205, "last_seen": "2026-05-27", "days_count": 1}}}}}}};
+const AIRPORT_LABELS = {
+  CTS: "札幌新千岁", NRT: "东京成田", HND: "东京羽田",
+  PVG: "上海浦东", SYX: "三亚", PEK: "北京首都",
+};
+
+const STATE = {
+  hub: "CTS",
+  tab: "shanghai-rt",
+  dates: {
+    "shanghai-rt": null,  // 从 DATA 推默认
+    "sanya-pek":   null,
+  },
+};
+
+// Init defaults
+STATE.dates["shanghai-rt"] = {
+  out:  DATA["shanghai-rt"].default_out,
+  back: DATA["shanghai-rt"].default_back,
+};
+STATE.dates["sanya-pek"] = {
+  outbound: DATA["sanya-pek"].outbound_default,
+  inbound:  DATA["sanya-pek"].inbound_default,
+};
+
+// ---- Helpers ----
+function fmtPrice(n) {
+  return "¥" + (n||0).toLocaleString();
+}
+
+function flightRow(f) {
+  const long = f.long_layover;
+  const sources = Object.keys(f.prices);
+  const tdPrice = (srcName) => {
+    const p = f.prices[srcName];
+    if (!p) return `<td class="price-cell empty">—</td>`;
+    const isBest = srcName === f.lowest_source;
+    return `<td class="price-cell${isBest ? ' best-source' : ''}">
+      ${fmtPrice(p.cny)}
+      ${long ? '<span class="warn-tag">慎选</span>' : ''}
+      <a class="book" href="${p.url}" target="_blank">预定 →</a>
+      ${p.native ? `<span class="native">${p.native}</span>` : ''}
+    </td>`;
+  };
+  return `<tr class="${long ? 'warn-row' : ''}">
+    <td class="airline-cell">
+      <div class="name">${escapeHtml(f.airline) || '—'}</div>
+      <div class="stops">
+        ${f.stops === 0
+          ? '<span class="nonstop-tag">直飞</span>'
+          : `<span class="stop-tag">${f.stops} 转</span>`}
+      </div>
+    </td>
+    <td class="times-cell">${f.depart_time || '—'} → ${f.arrive_time || '—'}</td>
+    <td class="duration-cell">${f.duration || '—'}</td>
+    <td class="layover-cell">${f.stop_detail || '—'}</td>
+    ${tdPrice("Google Flights")}
+    ${tdPrice("Trip.com")}
+  </tr>`;
+}
+
+function escapeHtml(s) {
+  return (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+function flightTable(slot, ctx) {
+  if (!slot || !slot.flights || slot.flights.length === 0) {
+    return `<div class="empty-state">
+      暂无 ${ctx || '此组合'} 的数据
+      <div class="hint">运行 <code>python run.py --matrix</code> 抓取更多日期</div>
+    </div>`;
+  }
+  const warn = slot.all_warning;
+  const lowest = slot.lowest_practical_cny || slot.lowest_cny;
+  return `
+    <div class="summary-banner">
+      <div>
+        <span class="big-price ${warn ? 'warn' : ''}">${fmtPrice(lowest)}</span>
+        <span class="label-pill ${warn ? 'warn' : ''}">${warn ? '仅供参考' : '实用最低'}</span>
+      </div>
+      <div class="info">
+        共 <strong>${slot.flights.length}</strong> 个航班
+        ${warn ? ' · ⚠ 全部选项总时长超 14h,慎选' : ''}
+      </div>
+    </div>
+    <div class="flight-wrap">
+      <table class="flight-table">
+        <thead><tr>
+          <th>航司 / 中转</th>
+          <th>出发 → 到达</th>
+          <th>时长</th>
+          <th>中转停留</th>
+          <th>Google Flights</th>
+          <th>Trip.com</th>
+        </tr></thead>
+        <tbody>
+          ${slot.flights.map(flightRow).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function dateSelect(id, opts, current) {
+  return `<select id="${id}">
+    ${opts.map(d => `<option value="${d}" ${d===current?'selected':''}>${d}</option>`).join('')}
+  </select>`;
+}
+
+// ---- Render content ----
+function renderContent() {
+  const hub = STATE.hub;
+  const tab = STATE.tab;
+  const tripData = DATA[tab];
+  const hubData  = tripData.hubs[hub];
+  let html = "";
+
+  if (tab === "shanghai-rt") {
+    const out  = STATE.dates[tab].out;
+    const back = STATE.dates[tab].back;
+    const key  = out + "|" + back;
+    const slot = hubData.date_pairs[key];
+
+    html += `
+      <div class="date-bar">
+        <span class="route-label">${AIRPORT_LABELS[tripData.origin]} (${tripData.origin}) ⇄ ${AIRPORT_LABELS[hub]} (${hub})</span>
+        <span class="date-group">
+          <label>去程</label>${dateSelect('rt-out', tripData.out_dates, out)}
+        </span>
+        <span class="arrow">→</span>
+        <span class="date-group">
+          <label>回程</label>${dateSelect('rt-back', tripData.back_dates, back)}
+        </span>
+      </div>
+      ${flightTable(slot, '此日期对')}
+    `;
+  } else {
+    const ob_date = STATE.dates[tab].outbound;
+    const ib_date = STATE.dates[tab].inbound;
+    const ob = hubData.outbound[ob_date];
+    const ib = hubData.inbound[ib_date];
+
+    html += `
+      <div class="twin-section">
+        <h3>去程 · ${AIRPORT_LABELS[tripData.outbound_origin]} (${tripData.outbound_origin}) <span class="leg-arrow">→</span> ${AIRPORT_LABELS[hub]} (${hub})</h3>
+        <div class="date-bar">
+          <span class="date-group">
+            <label>出发日期</label>${dateSelect('ob-date', tripData.outbound_dates, ob_date)}
+          </span>
+        </div>
+        ${flightTable(ob, '此去程日期')}
+      </div>
+      <div class="twin-section">
+        <h3>回程 · ${AIRPORT_LABELS[hub]} (${hub}) <span class="leg-arrow">→</span> ${AIRPORT_LABELS[tripData.inbound_dest]} (${tripData.inbound_dest})</h3>
+        <div class="date-bar">
+          <span class="date-group">
+            <label>返回日期</label>${dateSelect('ib-date', tripData.inbound_dates, ib_date)}
+          </span>
+        </div>
+        ${flightTable(ib, '此回程日期')}
+      </div>
+    `;
+  }
+
+  document.getElementById("contentArea").innerHTML = html;
+
+  // 绑定 date select change
+  const bind = (id, key) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("change", e => {
+      if (STATE.tab === "shanghai-rt") {
+        STATE.dates[STATE.tab][key] = e.target.value;
+      } else {
+        STATE.dates[STATE.tab][key] = e.target.value;
+      }
+      renderContent();
+    });
+  };
+  bind("rt-out", "out");
+  bind("rt-back", "back");
+  bind("ob-date", "outbound");
+  bind("ib-date", "inbound");
+
+  // 高亮雪场表里当前 hub
+  document.querySelectorAll('.resort-table .ap-code').forEach(el => el.remove());
+  document.querySelectorAll('.resort-table .airport-cell').forEach(cell => {
+    const airports = (cell.dataset.airports || '').split(/[\s/]+/);
+    cell.innerHTML = airports.map(a => {
+      const code = a.replace(/[^A-Z]/g, '');
+      const isCurrent = code === STATE.hub;
+      return `<span class="ap-code${isCurrent ? ' selected' : ''}">${a}</span>`;
+    }).join(' / ');
+  });
+}
+
+// ---- Bind hub buttons ----
+document.querySelectorAll('#hubSelector .hub-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#hubSelector .hub-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    STATE.hub = btn.dataset.hub;
+    renderContent();
+  });
+});
+
+// ---- Bind tab buttons ----
+document.querySelectorAll('#tripTabs .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#tripTabs .tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    STATE.tab = btn.dataset.tab;
+    renderContent();
+  });
+});
+
+// ---- Initial render ----
+renderContent();
+</script>
+</body>
+</html>

@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2027 春节日本滑雪行程 - 机票价格监控</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-card: #161b22;
+    --bg-card-2: #1c232c;
+    --bg-table: #0d1117;
+    --bg-hover: #21262d;
+    --border: #30363d;
+    --border-strong: #444c56;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --text-dim: #6e7681;
+    --accent: #58a6ff;
+    --accent-warm: #f0883e;
+    --price-best: #ffd43b;
+    --green: #3fb950;
+    --red: #f85149;
+    --red-soft: #ff7b72;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--text); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI",
+                 "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.55;
+    padding: 32px 24px 80px;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* ---- Header ---- */
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  header h1 {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    margin-bottom: 14px;
+  }
+  header h1 .ico { margin-right: 12px; }
+  header .meta {
+    display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .chip {
+    background: var(--bg-card-2);
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .chip strong { color: var(--text); margin-left: 4px; }
+  .gen-note { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+
+  /* ---- Section card shell ---- */
+  .section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+  .section h2 {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 600;
+  }
+  .section h2 .step {
+    color: var(--accent);
+    margin-right: 6px;
+    font-weight: 700;
+  }
+
+  /* ---- Resort table ---- */
+  .resort-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .resort-table th, .resort-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #21262d;
+    text-align: left;
+  }
+  .resort-table thead { background: var(--bg-table); }
+  .resort-table thead th {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .resort-table tr:last-child td { border-bottom: none; }
+  .resort-table .region-cell {
+    color: var(--text-muted);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .resort-table .airport-cell {
+    color: var(--accent);
+    font-weight: 500;
+  }
+  .resort-table .airport-cell .ap-code.selected {
+    background: rgba(88, 166, 255, 0.18);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-weight: 700;
+  }
+
+  /* ---- Hub selector ---- */
+  .hub-selector {
+    display: flex; gap: 10px; flex-wrap: wrap;
+  }
+  .hub-btn {
+    background: var(--bg-card-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 18px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+    min-width: 180px;
+    color: var(--text);
+  }
+  .hub-btn:hover { border-color: var(--border-strong); }
+  .hub-btn.active {
+    background: linear-gradient(135deg, rgba(88, 166, 255, 0.15), rgba(88, 166, 255, 0.05));
+    border-color: var(--accent);
+  }
+  .hub-btn .ap-code {
+    font-size: 11px; color: var(--text-muted); letter-spacing: 1px; margin-bottom: 2px;
+  }
+  .hub-btn .ap-name {
+    font-size: 16px; font-weight: 600;
+  }
+  .hub-btn .ap-region {
+    font-size: 12px; color: var(--text-muted); margin-top: 2px;
+  }
+  .hub-btn.active .ap-name { color: var(--accent); }
+
+  /* ---- Trip tabs ---- */
+  .tabs {
+    display: flex; gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 18px;
+  }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 12px 24px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 500;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* ---- Date pickers ---- */
+  .date-bar {
+    display: flex; gap: 16px; flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    background: var(--bg-card-2);
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .date-bar .route-label {
+    font-weight: 600;
+    color: var(--text);
+    margin-right: 4px;
+  }
+  .date-bar .date-group {
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .date-bar label { color: var(--text-muted); font-size: 12px; }
+  .date-bar select {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .date-bar select:hover { border-color: var(--accent); }
+  .arrow { color: var(--text-dim); }
+
+  /* ---- Flight table ---- */
+  .flight-wrap {
+    overflow-x: auto;
+  }
+  .flight-table {
+    width: 100%; border-collapse: collapse; font-size: 13px;
+  }
+  .flight-table thead { background: var(--bg-table); }
+  .flight-table th {
+    padding: 10px 12px;
+    color: var(--text-muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+  }
+  .flight-table td {
+    padding: 12px;
+    border-bottom: 1px solid #21262d;
+    vertical-align: middle;
+  }
+  .flight-table tbody tr:hover { background: rgba(88, 166, 255, 0.04); }
+  .flight-table tbody tr.warn-row { opacity: 0.7; }
+
+  .airline-cell .name { font-weight: 600; color: var(--text); }
+  .airline-cell .stops { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .airline-cell .stops .nonstop-tag {
+    color: var(--green); background: rgba(63, 185, 80, 0.12);
+    padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700;
+    margin-right: 4px;
+  }
+  .airline-cell .stops .stop-tag {
+    color: var(--accent-warm); background: rgba(240, 136, 62, 0.12);
+    padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700;
+    margin-right: 4px;
+  }
+
+  .times-cell { font-family: ui-monospace, "SF Mono", Menlo, monospace; color: var(--text); white-space: nowrap; }
+  .duration-cell { color: var(--text-muted); white-space: nowrap; font-size: 12px; }
+  .layover-cell { color: var(--text-muted); font-size: 11px; font-style: italic; max-width: 200px; }
+
+  .price-cell {
+    font-weight: 700; white-space: nowrap; font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 14px;
+  }
+  .price-cell.best-source { color: var(--price-best); }
+  .price-cell.empty { color: var(--text-dim); font-weight: 400; font-style: italic; }
+  .price-cell .native { font-size: 10px; color: var(--text-muted); font-weight: 400; display: block; margin-top: 2px; }
+  .price-cell a.book {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 6px;
+    background: var(--bg-card-2);
+    color: var(--accent);
+    border-radius: 3px;
+    margin-left: 6px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .price-cell a.book:hover { background: var(--accent); color: var(--bg); }
+  .warn-tag {
+    display: inline-block; background: rgba(248, 81, 73, 0.15); color: var(--red-soft);
+    font-size: 10px; padding: 1px 6px; border-radius: 3px;
+    margin-left: 6px; font-weight: 600;
+  }
+  .low-tag {
+    display: inline-block; background: var(--price-best); color: #1a1a1a;
+    font-size: 10px; padding: 1px 6px; border-radius: 3px;
+    margin-left: 6px; font-weight: 700;
+  }
+
+  /* ---- Summary banner ---- */
+  .summary-banner {
+    display: flex; gap: 20px; flex-wrap: wrap; align-items: center;
+    padding: 14px 18px;
+    background: var(--bg-card-2);
+    border-radius: 8px;
+    margin-bottom: 14px;
+    font-size: 13px;
+  }
+  .summary-banner .big-price {
+    font-size: 22px; font-weight: 700;
+  }
+  .summary-banner .big-price.warn { color: var(--red-soft); }
+  .summary-banner .label-pill {
+    background: var(--price-best); color: #1a1a1a;
+    font-size: 11px; padding: 2px 8px; border-radius: 4px;
+    margin-left: 8px; font-weight: 700; vertical-align: middle;
+  }
+  .summary-banner .label-pill.warn {
+    background: rgba(248, 81, 73, 0.2); color: var(--red-soft);
+    border: 1px solid rgba(248, 81, 73, 0.4);
+  }
+  .summary-banner .info { color: var(--text-muted); }
+  .summary-banner .info strong { color: var(--text); }
+
+  .empty-state {
+    padding: 32px 20px; text-align: center; color: var(--text-muted);
+    font-size: 13px;
+  }
+  .empty-state .hint { font-size: 11px; color: var(--text-dim); margin-top: 6px; }
+
+  .twin-section { margin-bottom: 24px; }
+  .twin-section h3 {
+    font-size: 14px; color: var(--text-muted);
+    margin-bottom: 8px; font-weight: 600;
+  }
+  .twin-section h3 .leg-arrow { color: var(--accent); margin: 0 6px; }
+
+  footer {
+    text-align: center; font-size: 11px; color: var(--text-muted);
+    padding: 24px 0 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span class="ico">🎿</span>2027 春节日本滑雪行程 — 机票价格监控</h1>
+  <div class="meta">
+    <span class="chip">数据源<strong>{{ sources_label }}</strong></span>
+    <span class="chip">币种<strong>CNY</strong></span>
+    <span class="chip">行程<strong>2027/02</strong></span>
+  </div>
+  <div class="gen-note">报告生成时间: {{ generated_at }} · 价格为该路线当前查询时点的参考价</div>
+</header>
+
+<!-- ===== Step 1: 雪场对照表 ===== -->
+<section class="section">
+  <h2><span class="step">1.</span>选目的地雪场 → 对应机场</h2>
+  <table class="resort-table">
+    <thead>
+      <tr><th>区域</th><th>雪场</th><th>机场</th></tr>
+    </thead>
+    <tbody>
+      {% for r in ski_resorts %}
+        <tr>
+          <td class="region-cell">{{ r.region }}</td>
+          <td>{{ r.name }}</td>
+          <td class="airport-cell" data-airports="{{ r.airport }}">{{ r.airport }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<!-- ===== Step 2: 机场选择 ===== -->
+<section class="section">
+  <h2><span class="step">2.</span>选日本端机场</h2>
+  <div class="hub-selector" id="hubSelector">
+    {% for h in hubs %}
+      <button class="hub-btn {% if h.code == default_hub %}active{% endif %}"
+              data-hub="{{ h.code }}">
+        <div class="ap-code">{{ h.code }}</div>
+        <div class="ap-name">{{ h.name_cn }}</div>
+        <div class="ap-region">{{ h.region }}</div>
+      </button>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ===== Step 3: 选行程 + 看价格 ===== -->
+<section class="section">
+  <h2><span class="step">3.</span>选行程 & 查看比价</h2>
+
+  <div class="tabs" id="tripTabs">
+    <button class="tab-btn active" data-tab="shanghai-rt">上海往返</button>
+    <button class="tab-btn"        data-tab="sanya-pek">三亚去 / 北京回</button>
+  </div>
+
+  <div id="contentArea"></div>
+</section>
+
+<footer>
+  数据每日定时抓取 · 实际购票请点跳转链接到来源平台确认 ·
+  <a href="https://github.com" target="_blank">项目</a>
+</footer>
+
+<script>
+const DATA = {{ data_json | safe }};
+const AIRPORT_LABELS = {
+  CTS: "札幌新千岁", NRT: "东京成田", HND: "东京羽田",
+  PVG: "上海浦东", SYX: "三亚", PEK: "北京首都",
+};
+
+const STATE = {
+  hub: "{{ default_hub }}",
+  tab: "shanghai-rt",
+  dates: {
+    "shanghai-rt": null,  // 从 DATA 推默认
+    "sanya-pek":   null,
+  },
+};
+
+// Init defaults
+STATE.dates["shanghai-rt"] = {
+  out:  DATA["shanghai-rt"].default_out,
+  back: DATA["shanghai-rt"].default_back,
+};
+STATE.dates["sanya-pek"] = {
+  outbound: DATA["sanya-pek"].outbound_default,
+  inbound:  DATA["sanya-pek"].inbound_default,
+};
+
+// ---- Helpers ----
+function fmtPrice(n) {
+  return "¥" + (n||0).toLocaleString();
+}
+
+function flightRow(f) {
+  const long = f.long_layover;
+  const sources = Object.keys(f.prices);
+  const tdPrice = (srcName) => {
+    const p = f.prices[srcName];
+    if (!p) return `<td class="price-cell empty">—</td>`;
+    const isBest = srcName === f.lowest_source;
+    return `<td class="price-cell${isBest ? ' best-source' : ''}">
+      ${fmtPrice(p.cny)}
+      ${long ? '<span class="warn-tag">慎选</span>' : ''}
+      <a class="book" href="${p.url}" target="_blank">预定 →</a>
+      ${p.native ? `<span class="native">${p.native}</span>` : ''}
+    </td>`;
+  };
+  return `<tr class="${long ? 'warn-row' : ''}">
+    <td class="airline-cell">
+      <div class="name">${escapeHtml(f.airline) || '—'}</div>
+      <div class="stops">
+        ${f.stops === 0
+          ? '<span class="nonstop-tag">直飞</span>'
+          : `<span class="stop-tag">${f.stops} 转</span>`}
+      </div>
+    </td>
+    <td class="times-cell">${f.depart_time || '—'} → ${f.arrive_time || '—'}</td>
+    <td class="duration-cell">${f.duration || '—'}</td>
+    <td class="layover-cell">${f.stop_detail || '—'}</td>
+    ${tdPrice("Google Flights")}
+    ${tdPrice("Trip.com")}
+  </tr>`;
+}
+
+function escapeHtml(s) {
+  return (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+function flightTable(slot, ctx) {
+  if (!slot || !slot.flights || slot.flights.length === 0) {
+    return `<div class="empty-state">
+      暂无 ${ctx || '此组合'} 的数据
+      <div class="hint">运行 <code>python run.py --matrix</code> 抓取更多日期</div>
+    </div>`;
+  }
+  const warn = slot.all_warning;
+  const lowest = slot.lowest_practical_cny || slot.lowest_cny;
+  return `
+    <div class="summary-banner">
+      <div>
+        <span class="big-price ${warn ? 'warn' : ''}">${fmtPrice(lowest)}</span>
+        <span class="label-pill ${warn ? 'warn' : ''}">${warn ? '仅供参考' : '实用最低'}</span>
+      </div>
+      <div class="info">
+        共 <strong>${slot.flights.length}</strong> 个航班
+        ${warn ? ' · ⚠ 全部选项总时长超 14h,慎选' : ''}
+      </div>
+    </div>
+    <div class="flight-wrap">
+      <table class="flight-table">
+        <thead><tr>
+          <th>航司 / 中转</th>
+          <th>出发 → 到达</th>
+          <th>时长</th>
+          <th>中转停留</th>
+          <th>Google Flights</th>
+          <th>Trip.com</th>
+        </tr></thead>
+        <tbody>
+          ${slot.flights.map(flightRow).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function dateSelect(id, opts, current) {
+  return `<select id="${id}">
+    ${opts.map(d => `<option value="${d}" ${d===current?'selected':''}>${d}</option>`).join('')}
+  </select>`;
+}
+
+// ---- Render content ----
+function renderContent() {
+  const hub = STATE.hub;
+  const tab = STATE.tab;
+  const tripData = DATA[tab];
+  const hubData  = tripData.hubs[hub];
+  let html = "";
+
+  if (tab === "shanghai-rt") {
+    const out  = STATE.dates[tab].out;
+    const back = STATE.dates[tab].back;
+    const key  = out + "|" + back;
+    const slot = hubData.date_pairs[key];
+
+    html += `
+      <div class="date-bar">
+        <span class="route-label">${AIRPORT_LABELS[tripData.origin]} (${tripData.origin}) ⇄ ${AIRPORT_LABELS[hub]} (${hub})</span>
+        <span class="date-group">
+          <label>去程</label>${dateSelect('rt-out', tripData.out_dates, out)}
+        </span>
+        <span class="arrow">→</span>
+        <span class="date-group">
+          <label>回程</label>${dateSelect('rt-back', tripData.back_dates, back)}
+        </span>
+      </div>
+      ${flightTable(slot, '此日期对')}
+    `;
+  } else {
+    const ob_date = STATE.dates[tab].outbound;
+    const ib_date = STATE.dates[tab].inbound;
+    const ob = hubData.outbound[ob_date];
+    const ib = hubData.inbound[ib_date];
+
+    html += `
+      <div class="twin-section">
+        <h3>去程 · ${AIRPORT_LABELS[tripData.outbound_origin]} (${tripData.outbound_origin}) <span class="leg-arrow">→</span> ${AIRPORT_LABELS[hub]} (${hub})</h3>
+        <div class="date-bar">
+          <span class="date-group">
+            <label>出发日期</label>${dateSelect('ob-date', tripData.outbound_dates, ob_date)}
+          </span>
+        </div>
+        ${flightTable(ob, '此去程日期')}
+      </div>
+      <div class="twin-section">
+        <h3>回程 · ${AIRPORT_LABELS[hub]} (${hub}) <span class="leg-arrow">→</span> ${AIRPORT_LABELS[tripData.inbound_dest]} (${tripData.inbound_dest})</h3>
+        <div class="date-bar">
+          <span class="date-group">
+            <label>返回日期</label>${dateSelect('ib-date', tripData.inbound_dates, ib_date)}
+          </span>
+        </div>
+        ${flightTable(ib, '此回程日期')}
+      </div>
+    `;
+  }
+
+  document.getElementById("contentArea").innerHTML = html;
+
+  // 绑定 date select change
+  const bind = (id, key) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("change", e => {
+      if (STATE.tab === "shanghai-rt") {
+        STATE.dates[STATE.tab][key] = e.target.value;
+      } else {
+        STATE.dates[STATE.tab][key] = e.target.value;
+      }
+      renderContent();
+    });
+  };
+  bind("rt-out", "out");
+  bind("rt-back", "back");
+  bind("ob-date", "outbound");
+  bind("ib-date", "inbound");
+
+  // 高亮雪场表里当前 hub
+  document.querySelectorAll('.resort-table .ap-code').forEach(el => el.remove());
+  document.querySelectorAll('.resort-table .airport-cell').forEach(cell => {
+    const airports = (cell.dataset.airports || '').split(/[\s/]+/);
+    cell.innerHTML = airports.map(a => {
+      const code = a.replace(/[^A-Z]/g, '');
+      const isCurrent = code === STATE.hub;
+      return `<span class="ap-code${isCurrent ? ' selected' : ''}">${a}</span>`;
+    }).join(' / ');
+  });
+}
+
+// ---- Bind hub buttons ----
+document.querySelectorAll('#hubSelector .hub-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#hubSelector .hub-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    STATE.hub = btn.dataset.hub;
+    renderContent();
+  });
+});
+
+// ---- Bind tab buttons ----
+document.querySelectorAll('#tripTabs .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#tripTabs .tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    STATE.tab = btn.dataset.tab;
+    renderContent();
+  });
+});
+
+// ---- Initial render ----
+renderContent();
+</script>
+</body>
+</html>
